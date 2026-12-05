@@ -2,8 +2,7 @@
 import json
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-
+from fastapi import FastAPI, HTTPException, Query
 
 REPORT_PATH = (
     Path(__file__).resolve().parent.parent
@@ -68,10 +67,17 @@ def overview():
         "raw_alert_count": report.get("raw_alert_count", 0),
     }
 
-
 @app.get("/api/incidents")
-def incidents():
-    return load_report().get("incidents", [])
+def incidents(
+    limit: int | None = Query(default=None, gt=0),
+    offset: int = Query(default=0, ge=0),
+):
+    incidents_list = load_report().get("incidents", [])
+
+    if limit is None:
+        return incidents_list[offset:]
+
+    return incidents_list[offset:offset + limit]
 
 
 @app.get("/api/incidents/{incident_id}")
