@@ -1,27 +1,33 @@
 package com.secureops.auth.token;
 
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
-import org.springframework.stereotype.Service;
-
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.stereotype.Service;
+
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 
 @Service
 public class JwtService {
 
     private final JwtEncoder encoder;
+    private final JwtProperties jwtProperties;
 
     public JwtService(
             RSAPrivateKey privateKey,
-            RSAPublicKey publicKey
-    ) {
+            RSAPublicKey publicKey,
+            JwtProperties jwtProperties
+   ) {
         RSAKey key = new RSAKey.Builder(publicKey)
                 .privateKey(privateKey)
                 .build();
@@ -29,6 +35,8 @@ public class JwtService {
         this.encoder = new NimbusJwtEncoder(
                 new ImmutableJWKSet<>(new JWKSet(key))
         );
+
+        this.jwtProperties = jwtProperties;
     }
 
     public String issueToken(UUID userId, String role) {
@@ -39,7 +47,7 @@ public class JwtService {
                 .subject(userId.toString())
                 .audience(java.util.List.of("secureops-user-service"))
                 .issuedAt(now)
-                .expiresAt(now.plus(15, ChronoUnit.MINUTES))
+                .expiresAt(now.plusSeconds(jwtProperties.accessTokenTtlSeconds()))
                 .claim("role", role)
                 .build();
 

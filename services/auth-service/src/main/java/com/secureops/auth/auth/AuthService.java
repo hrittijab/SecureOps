@@ -1,18 +1,19 @@
 
 package com.secureops.auth.auth;
 
-import com.secureops.auth.security.SecurityEventService;
-import com.secureops.auth.token.JwtService;
-import com.secureops.auth.user.User;
-import com.secureops.auth.user.UserRepository;
+import java.time.OffsetDateTime;
+import java.util.Locale;
+import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
-import java.util.Locale;
-import java.util.UUID;
+import com.secureops.auth.security.SecurityEventService;
+import com.secureops.auth.token.JwtProperties;
+import com.secureops.auth.token.JwtService;
+import com.secureops.auth.user.User;
+import com.secureops.auth.user.UserRepository;
 
 @Service
 public class AuthService {
@@ -24,17 +25,20 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final SecurityEventService securityEventService;
     private final JwtService jwtService;
+    private final JwtProperties jwtProperties;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             SecurityEventService securityEventService,
-            JwtService jwtService
+            JwtService jwtService,
+            JwtProperties jwtProperties
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.securityEventService = securityEventService;
         this.jwtService = jwtService;
+        this.jwtProperties = jwtProperties;
     }
 
     @Transactional
@@ -197,7 +201,7 @@ public class AuthService {
                 "Login successful",
                 token,
                 "Bearer",
-                900
+                jwtProperties.accessTokenTtlSeconds()
         );
     }
 }
