@@ -140,3 +140,36 @@ def test_health_is_available_with_malformed_report(client, write_report):
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_report_path_can_be_set_with_environment_variable(
+    client, tmp_path, monkeypatch
+):
+    custom = tmp_path / "custom_report.json"
+    custom.write_text(json.dumps(make_report()), encoding="utf-8")
+    monkeypatch.setenv("SECUREOPS_REPORT_PATH", str(custom))
+
+    response = client.get("/api/incidents")
+
+    assert response.status_code == 200
+    assert response.json() == make_report()["incidents"]
+
+
+def test_default_report_path_used_when_environment_variable_unset(
+    client, write_report, monkeypatch
+):
+    monkeypatch.delenv("SECUREOPS_REPORT_PATH", raising=False)
+    write_report(make_report())
+
+    assert client.get("/api/incidents").status_code == 200
+
+
+def test_missing_report_from_environment_variable_returns_503(
+    client, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("SECUREOPS_REPORT_PATH", str(tmp_path / "nope.json"))
+
+    response = client.get("/api/incidents")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Security report is not available"}
