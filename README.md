@@ -279,6 +279,10 @@ The detection engine identified a HIGH-severity brute-force alert, which was cor
 
 The incident and supporting evidence were successfully persisted to PostgreSQL.
 
+### Dashboard API report path
+
+The dashboard API reads `results/alert_incident_report.json` by default. Set the `SECUREOPS_REPORT_PATH` environment variable to read the report from another location. A missing or invalid file returns HTTP 503.
+
 ## Testing and Validation
 
 SecureOps has undergone automated testing and targeted integration verification.

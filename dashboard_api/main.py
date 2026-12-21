@@ -1,5 +1,6 @@
 
 import json
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -10,6 +11,19 @@ REPORT_PATH = (
     / "results"
     / "alert_incident_report.json"
 )
+
+REPORT_PATH_ENV = "SECUREOPS_REPORT_PATH"
+
+
+def get_report_path():
+    """Return the report path from $SECUREOPS_REPORT_PATH, else the default."""
+    configured = os.environ.get(REPORT_PATH_ENV, "").strip()
+
+    if configured:
+        return Path(configured).expanduser()
+
+    return REPORT_PATH
+
 
 app = FastAPI(
     title="SecureOps Security Investigation API",
@@ -44,14 +58,16 @@ def validate_records(report):
 
 
 def load_report():
-    if not REPORT_PATH.is_file():
+    report_path = get_report_path()
+
+    if not report_path.is_file():
         raise HTTPException(
             status_code=503,
             detail="Security report is not available",
         )
 
     try:
-        with REPORT_PATH.open(encoding="utf-8") as file:
+        with report_path.open(encoding="utf-8") as file:
             report = json.load(file)
     except (OSError, json.JSONDecodeError):
         raise HTTPException(
